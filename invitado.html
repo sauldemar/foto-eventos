@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tu foto · Un Instante Eterno</title>
+<title>Tu foto · Yesica &amp; Mario</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
@@ -11,22 +11,23 @@ body {
   background:#1B1C1C; color:#F2EDE4; min-height:100vh; padding:24px 18px 40px;
 }
 .wrap { max-width:520px; margin:0 auto; }
-.brand { text-align:center; font-size:16px; letter-spacing:5px; color:#C9A24B; margin-bottom:26px; }
+.brand { text-align:center; font-size:16px; letter-spacing:5px; color:#C9A24B; margin-bottom:6px; }
+.couple { text-align:center; font-size:14px; letter-spacing:2px; color:rgba(242,237,228,0.55); margin-bottom:26px; }
 
 .card { background:#252625; border-radius:18px; padding:16px; margin-bottom:20px; }
 .card h2 { font-size:15px; font-weight:500; letter-spacing:1px; color:rgba(242,237,228,0.6); margin-bottom:12px; text-align:center; }
 .card img { width:100%; border-radius:12px; display:block; }
 
 .pending {
-  background:#252625; border-radius:18px; padding:40px 20px; text-align:center; margin-bottom:20px;
+  background:#252625; border-radius:18px; padding:32px 20px; text-align:center; margin-bottom:20px;
 }
 .pending .spin {
-  width:34px; height:34px; border:3px solid rgba(201,162,75,0.25);
-  border-top-color:#C9A24B; border-radius:50%; margin:0 auto 18px;
+  width:30px; height:30px; border:3px solid rgba(201,162,75,0.25);
+  border-top-color:#C9A24B; border-radius:50%; margin:0 auto 14px;
   animation:spin .9s linear infinite;
 }
 @keyframes spin { to { transform:rotate(360deg); } }
-.pending .t { font-size:16px; margin-bottom:6px; }
+.pending .t { font-size:15px; margin-bottom:6px; }
 .pending .s { font-size:13px; color:rgba(242,237,228,0.5); line-height:1.5; }
 
 .btn {
@@ -47,6 +48,7 @@ body {
 <body>
 <div class="wrap">
   <div class="brand">UN INSTANTE ETERNO</div>
+  <div class="couple">Yesica &amp; Mario</div>
 
   <div id="loading" class="loading">
     <div class="spin"></div>
@@ -59,15 +61,26 @@ body {
       <img id="fotoOriginal" alt="Tu foto">
     </div>
 
-    <div id="aiPending" class="pending">
+    <!-- Version artistica 1: bloques -->
+    <div id="pend1" class="pending">
       <div class="spin"></div>
-      <div class="t">Creando tu version artistica</div>
-      <div class="s">Estara lista en menos de un minuto.<br>Puedes guardar esta pagina y volver.</div>
+      <div class="t">Creando tu version de juguete</div>
+      <div class="s">Estara lista en menos de un minuto.</div>
+    </div>
+    <div id="card1" class="card" style="display:none;">
+      <h2>TU VERSION DE JUGUETE</h2>
+      <img id="img1" alt="Version de juguete">
     </div>
 
-    <div id="aiCard" class="card" style="display:none;">
-      <h2>TU VERSION ARTISTICA</h2>
-      <img id="fotoIA" alt="Version artistica">
+    <!-- Version artistica 2: acuarela -->
+    <div id="pend2" class="pending">
+      <div class="spin"></div>
+      <div class="t">Pintando tu version en acuarela</div>
+      <div class="s">Puedes guardar esta pagina y volver.</div>
+    </div>
+    <div id="card2" class="card" style="display:none;">
+      <h2>TU VERSION EN ACUARELA</h2>
+      <img id="img2" alt="Version en acuarela">
     </div>
 
     <button class="btn btn-main" id="btnGuardar">Guardar fotos</button>
@@ -87,30 +100,46 @@ const SUPABASE_URL = 'https://egvtxhtfgkwfyirklkbn.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVndnR4aHRmZ2t3Znlpcmtsa2JuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNDM4NTksImV4cCI6MjA5NDcxOTg1OX0.kQ5q1nKAQ847Pm_7jsZ9-NVGKg3xRoqGpUC-PasQqQc';
 const BUCKET = 'fotos-eventos';
 
-const params = new URLSearchParams(window.location.search);
-const fotoId = params.get('id');
-
-const loadingEl = document.getElementById('loading');
-const contentEl = document.getElementById('content');
-const errorEl = document.getElementById('error');
-const aiPending = document.getElementById('aiPending');
-const aiCard = document.getElementById('aiCard');
-const btnGuardar = document.getElementById('btnGuardar');
+const fotoId = new URLSearchParams(window.location.search).get('id');
+const $ = function(id){ return document.getElementById(id); };
+const btnGuardar = $('btnGuardar');
 
 let originalUrl = null;
-let iaUrl = null;
+const iaUrls = { 1: null, 2: null };
+const terminado = { 1: false, 2: false };
 let pollTimer = null;
 
 function publicUrl(path) {
   return SUPABASE_URL + '/storage/v1/object/public/' + BUCKET + '/' + encodeURI(path);
 }
 
+function mostrarVersion(n, path) {
+  if (terminado[n]) return;
+  terminado[n] = true;
+  iaUrls[n] = publicUrl(path);
+  $('img' + n).src = iaUrls[n];
+  $('pend' + n).style.display = 'none';
+  $('card' + n).style.display = 'block';
+}
+
+function fallarVersion(n) {
+  if (terminado[n]) return;
+  terminado[n] = true;
+  $('pend' + n).style.display = 'none';
+}
+
+function aplicar(n, info) {
+  if (!info) return;
+  if (info.status === 'done' && info.path) mostrarVersion(n, info.path);
+  else if (info.status === 'failed') fallarVersion(n);
+}
+
 async function cargar() {
   if (!fotoId) { mostrarError(); return; }
-
   try {
     const res = await fetch(
-      SUPABASE_URL + '/rest/v1/fotos?id=eq.' + fotoId + '&select=id,storage_path,ai_path,ai_status',
+      SUPABASE_URL + '/rest/v1/fotos?id=eq.' + fotoId +
+      '&select=id,storage_path,ai_path,ai_status,ai2_path,ai2_status',
       { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }
     );
     const rows = await res.json();
@@ -118,10 +147,9 @@ async function cargar() {
 
     const foto = rows[0];
     originalUrl = publicUrl(foto.storage_path);
-    document.getElementById('fotoOriginal').src = originalUrl;
-
-    loadingEl.style.display = 'none';
-    contentEl.style.display = 'block';
+    $('fotoOriginal').src = originalUrl;
+    $('loading').style.display = 'none';
+    $('content').style.display = 'block';
 
     // Marcar como escaneada para que el iPad libere la pantalla
     fetch(SUPABASE_URL + '/rest/v1/fotos?id=eq.' + fotoId, {
@@ -135,25 +163,13 @@ async function cargar() {
       body: JSON.stringify({ scanned: true })
     }).catch(function(){});
 
-    if (foto.ai_status === 'done' && foto.ai_path) {
-      mostrarIA(foto.ai_path);
-    } else if (foto.ai_status === 'failed') {
-      aiPending.style.display = 'none';
-    } else {
-      iniciarPolling();
-    }
+    aplicar(1, { status: foto.ai_status, path: foto.ai_path });
+    aplicar(2, { status: foto.ai2_status, path: foto.ai2_path });
 
+    if (!terminado[1] || !terminado[2]) iniciarPolling();
   } catch (e) {
     mostrarError();
   }
-}
-
-function mostrarIA(path) {
-  iaUrl = publicUrl(path);
-  document.getElementById('fotoIA').src = iaUrl;
-  aiPending.style.display = 'none';
-  aiCard.style.display = 'block';
-  if (pollTimer) clearInterval(pollTimer);
 }
 
 function iniciarPolling() {
@@ -162,12 +178,17 @@ function iniciarPolling() {
     intentos++;
     if (intentos > 40) { // ~3.5 minutos
       clearInterval(pollTimer);
-      aiPending.querySelector('.t').textContent = 'Version artistica no disponible';
-      aiPending.querySelector('.s').textContent = 'Tu foto original si esta lista para guardar.';
-      aiPending.querySelector('.spin').style.display = 'none';
+      [1, 2].forEach(function(n){
+        if (!terminado[n]) {
+          const p = $('pend' + n);
+          p.querySelector('.t').textContent = 'Esta version no estuvo disponible';
+          p.querySelector('.s').textContent = 'Tu foto original si esta lista para guardar.';
+          p.querySelector('.spin').style.display = 'none';
+          terminado[n] = true;
+        }
+      });
       return;
     }
-
     try {
       const res = await fetch('/api/ai-check', {
         method: 'POST',
@@ -175,34 +196,27 @@ function iniciarPolling() {
         body: JSON.stringify({ fotoId: fotoId })
       });
       const data = await res.json();
-
-      if (data.status === 'done' && data.ai_path) {
-        mostrarIA(data.ai_path);
-      } else if (data.status === 'failed') {
-        clearInterval(pollTimer);
-        aiPending.style.display = 'none';
-      }
+      aplicar(1, data.v1);
+      aplicar(2, data.v2);
+      if (terminado[1] && terminado[2]) clearInterval(pollTimer);
     } catch (e) { /* seguir intentando */ }
   }, 5000);
 }
 
 function mostrarError() {
-  loadingEl.style.display = 'none';
-  errorEl.style.display = 'block';
+  $('loading').style.display = 'none';
+  $('error').style.display = 'block';
 }
 
 // Descarga las imagenes como archivos reales
 async function obtenerArchivos() {
+  const urls = [originalUrl, iaUrls[1], iaUrls[2]].filter(Boolean);
   const files = [];
-  const r1 = await fetch(originalUrl);
-  const b1 = await r1.blob();
-  const ext1 = (b1.type === 'image/png') ? 'png' : 'jpg';
-  files.push(new File([b1], 'un-instante-eterno-1.' + ext1, { type: b1.type || 'image/jpeg' }));
-  if (iaUrl) {
-    const r2 = await fetch(iaUrl);
-    const b2 = await r2.blob();
-    const ext2 = (b2.type === 'image/png') ? 'png' : 'jpg';
-    files.push(new File([b2], 'un-instante-eterno-2.' + ext2, { type: b2.type || 'image/png' }));
+  for (let i = 0; i < urls.length; i++) {
+    const r = await fetch(urls[i]);
+    const b = await r.blob();
+    const ext = (b.type === 'image/png') ? 'png' : 'jpg';
+    files.push(new File([b], 'yesica-mario-' + (i + 1) + '.' + ext, { type: b.type || 'image/jpeg' }));
   }
   return files;
 }
@@ -217,16 +231,15 @@ function descargarArchivo(file) {
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
 }
 
-document.getElementById('btnGuardar').addEventListener('click', async function() {
+btnGuardar.addEventListener('click', async function() {
   btnGuardar.disabled = true;
   const original = btnGuardar.textContent;
   btnGuardar.textContent = 'Preparando...';
   try {
     const files = await obtenerArchivos();
-
-    // En iPhone/iPad: abrir el menu nativo, donde aparece "Guardar imagen"
+    // iPhone: menu nativo con "Guardar imagen"
     if (navigator.canShare && navigator.canShare({ files: files })) {
-      await navigator.share({ files: files, title: 'Un Instante Eterno' });
+      await navigator.share({ files: files, title: 'Yesica & Mario' });
     } else {
       // Android / computadora: descarga directa
       for (let i = 0; i < files.length; i++) {
@@ -235,7 +248,6 @@ document.getElementById('btnGuardar').addEventListener('click', async function()
       }
     }
   } catch (e) {
-    // Si cancelo el menu, no pasa nada. Si fallo la descarga, dar instruccion manual.
     if (e && e.name !== 'AbortError') {
       alert('Manten presionada cada foto y elige "Guardar imagen".');
     }
@@ -245,14 +257,14 @@ document.getElementById('btnGuardar').addEventListener('click', async function()
   }
 });
 
-document.getElementById('btnCompartir').addEventListener('click', async function() {
+$('btnCompartir').addEventListener('click', async function() {
   if (!navigator.share) {
     alert('Manten presionada la foto para guardarla.');
     return;
   }
   try {
     const files = await obtenerArchivos();
-    await navigator.share({ files: files, title: 'Un Instante Eterno' });
+    await navigator.share({ files: files, title: 'Yesica & Mario' });
   } catch (e) { /* cancelado */ }
 });
 
